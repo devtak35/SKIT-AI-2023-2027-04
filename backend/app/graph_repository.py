@@ -60,6 +60,29 @@ def _evidence_refs(raw: object) -> list[dict[str, object]]:
     return refs
 
 
+def _merge_aliases(*groups: object) -> list[str]:
+    """Keep observed aliases for an explicitly linked canonical entity.
+
+    Alias text is descriptive only: it is never used to resolve or merge an
+    entity. Cross-session identity still requires the producer to supply the
+    same canonical ``entity_id``.
+    """
+    aliases: list[str] = []
+    seen: set[str] = set()
+    for group in groups:
+        if not isinstance(group, list):
+            continue
+        for value in group:
+            if not isinstance(value, str):
+                continue
+            alias = value.strip()
+            key = alias.casefold()
+            if alias and key not in seen:
+                aliases.append(alias)
+                seen.add(key)
+    return aliases
+
+
 class GraphRepository:
     """Store graph records and relationships with immutable evidence links."""
 
@@ -120,13 +143,13 @@ class GraphRepository:
                     entity_id = str(raw.get("entity_id") or uuid4())
                     entity_ids[source_id] = entity_id
                     entity_ids[entity_id] = entity_id
-                    aliases = raw.get("aliases", []) if isinstance(raw.get("aliases", []), list) else []
+                    aliases = _merge_aliases(raw.get("aliases", []))
                     properties = dict(raw.get("properties", {})) if isinstance(raw.get("properties", {}), dict) else {}
                     if entity_type == "decision":
                         properties.setdefault("statement", raw.get("statement", name))
                         properties.setdefault("decision_status", raw.get("decision_status", "proposed"))
                     existing = self._execute(
-                        "SELECT entity_type, display_name FROM graph_entities WHERE entity_id = ?",
+                        "SELECT entity_type, display_name, aliases FROM graph_entities WHERE entity_id = ?",
                         (entity_id,),
                     ).fetchone()
                     if existing is not None:
@@ -137,6 +160,14 @@ class GraphRepository:
                         if existing["display_name"].strip().casefold() != name.casefold():
                             raise GraphValidationError(
                                 f"entity_id {entity_id} display_name does not match the canonical entity"
+                            )
+                        merged_aliases = _merge_aliases(
+                            json.loads(existing["aliases"] or "[]"), aliases
+                        )
+                        if merged_aliases != json.loads(existing["aliases"] or "[]"):
+                            self._execute(
+                                "UPDATE graph_entities SET aliases = ?, updated_at = ? WHERE entity_id = ?",
+                                (json.dumps(merged_aliases), now, entity_id),
                             )
                     else:
                         self._execute(
@@ -227,7 +258,9 @@ class GraphRepository:
             records: list[GraphRecord] = []
             for row in entities:
                 evidence = self._execute("SELECT segment_id, segment_revision, start_ms, end_ms FROM graph_evidence WHERE record_type = 'entity' AND record_id = ? AND session_id = ?", (row["entity_id"], session_id)).fetchall()
-                records.append(GraphRecord(row["entity_id"], "entity", session_id, row["display_name"], row["status"], row["confidence"], [dict(item) for item in evidence], json.loads(row["properties"])))
+                metadata = json.loads(row["properties"])
+                metadata["aliases"] = json.loads(row["aliases"] or "[]")
+                records.append(GraphRecord(row["entity_id"], "entity", session_id, row["display_name"], row["status"], row["confidence"], [dict(item) for item in evidence], metadata))
             for row in actions:
                 evidence = self._execute("SELECT segment_id, segment_revision, start_ms, end_ms FROM graph_evidence WHERE record_type = 'action_item' AND record_id = ? AND session_id = ?", (row["action_item_id"], session_id)).fetchall()
                 metadata = json.loads(row["properties"])

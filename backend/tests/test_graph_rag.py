@@ -94,6 +94,7 @@ def test_explicit_entity_id_links_evidence_across_sessions_without_merging_citat
             "entity_id": "person-priya",
             "entity_type": "person",
             "display_name": "Priya",
+            "aliases": ["Priya Sharma"],
             "confidence": 0.9,
             "evidence": [{"segment_id": "seg-graph-1", "revision": 1}],
         }],
@@ -106,6 +107,7 @@ def test_explicit_entity_id_links_evidence_across_sessions_without_merging_citat
             "entity_id": "person-priya",
             "entity_type": "person",
             "display_name": "Priya",
+            "aliases": ["P. Sharma", "priya sharma"],
             "confidence": 0.92,
             "evidence": [{"segment_id": "seg-graph-2", "revision": 1, "start_ms": 100, "end_ms": 2200}],
         }],
@@ -117,6 +119,7 @@ def test_explicit_entity_id_links_evidence_across_sessions_without_merging_citat
         "segment_id": "seg-graph-2", "segment_revision": 1,
         "start_ms": 100, "end_ms": 2200,
     }]
+    assert priya["metadata"]["aliases"] == ["Priya Sharma", "P. Sharma"]
 
     answer = client.post("/v1/query", json={
         "question": "Who owns the release checklist?",
