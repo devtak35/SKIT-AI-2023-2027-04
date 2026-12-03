@@ -130,6 +130,43 @@ def test_explicit_entity_id_links_evidence_across_sessions_without_merging_citat
     assert answer.json()["citations"][0]["segment_id"] == "seg-graph-2"
 
 
+def test_names_and_speaker_labels_do_not_auto_link_entities():
+    second_session = "graph-rag-unlinked-session"
+    assert upload(session_id=SESSION).status_code == 201
+    assert upload(
+        segment_id="seg-graph-2",
+        session_id=second_session,
+        text="SPEAKER_01 mentioned the project.",
+    ).status_code == 201
+
+    first = client.post("/v1/graph/records", json={
+        "session_id": SESSION,
+        "entities": [{
+            "entity_type": "person",
+            "display_name": "SPEAKER_01",
+            "aliases": ["Priya"],
+            "confidence": 0.8,
+            "evidence": [{"segment_id": "seg-graph-1", "revision": 1}],
+        }],
+    })
+    second = client.post("/v1/graph/records", json={
+        "session_id": second_session,
+        "entities": [{
+            "entity_type": "person",
+            "display_name": "SPEAKER_01",
+            "aliases": ["Priya"],
+            "confidence": 0.8,
+            "evidence": [{"segment_id": "seg-graph-2", "revision": 1}],
+        }],
+    })
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    first_id = first.json()["entities"][0]["entity_id"]
+    second_id = second.json()["entities"][0]["entity_id"]
+    assert first_id != second_id
+
+
 def test_relationships_must_reference_stored_entities():
     assert upload().status_code == 201
     response = client.post("/v1/graph/records", json={
