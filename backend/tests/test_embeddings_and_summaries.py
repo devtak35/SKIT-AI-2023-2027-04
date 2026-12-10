@@ -76,3 +76,26 @@ def test_segment_ids_are_scoped_to_a_session_in_storage_and_vector_search() -> N
     matches = client.get("/v1/semantic-search", params=[("question", "budget approval"), ("session_ids", "other-session")])
     assert matches.status_code == 200
     assert matches.json()["matches"][0]["session_id"] == "other-session"
+
+
+def test_semantic_search_uses_the_current_revision_after_its_local_cache_is_warmed() -> None:
+    upload()
+    initial = client.get("/v1/semantic-search", params={"question": "release checklist"})
+    assert initial.status_code == 200
+    assert initial.json()["matches"][0]["revision"] == 1
+
+    corrected = client.post("/v1/transcript-segments", json={
+        "schema_version": "1.0", "event_id": "embedding-correction", "session_id": "embedding-session",
+        "created_at": "2026-10-25T10:02:00Z",
+        "payload": {"segment_id": "embedding-segment", "revision": 2, "is_final": True,
+                    "start_ms": 0, "end_ms": 1000, "speaker_id": "SPEAKER_00",
+                    "text": "Priya owns the revised release checklist.", "asr_confidence": 0.99},
+    })
+    assert corrected.status_code == 201
+
+    matches = client.get("/v1/semantic-search", params={"question": "revised release checklist"})
+    assert matches.status_code == 200
+    assert matches.json()["matches"] == [{
+        "session_id": "embedding-session", "segment_id": "embedding-segment", "revision": 2,
+        "score": matches.json()["matches"][0]["score"],
+    }]

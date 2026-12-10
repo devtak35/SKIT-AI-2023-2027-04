@@ -294,6 +294,7 @@ class TranscriptRepository:
                     f"DELETE FROM sessions WHERE session_id = {placeholder}", (session_id,)
                 )
                 self._connection.execute("COMMIT")
+                self.embeddings.invalidate(session_id=session_id)
             except Exception:
                 self._connection.rollback()
                 raise
@@ -360,6 +361,7 @@ class TranscriptRepository:
             for table in ("graph_evidence", "graph_relationships", "graph_action_items", "graph_entities", "derived_record_evidence", "derived_records", "transcript_embeddings", "summaries", "speaker_attributions", "domain_events", "transcript_segments", "sessions"):
                 self._connection.execute(f"DELETE FROM {table}")
             self._connection.commit()
+            self.embeddings.invalidate()
 
 
 transcript_repository = TranscriptRepository(open_configured_database())

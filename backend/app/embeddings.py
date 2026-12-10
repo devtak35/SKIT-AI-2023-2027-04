@@ -15,12 +15,13 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from threading import Lock
-from typing import Iterable
+from typing import Iterable, Sequence
 
 
 EMBEDDING_DIMENSIONS = 1536
 EMBEDDING_MODEL = "hashing-v1"
 TOKEN_PATTERN = re.compile(r"[a-zA-Z0-9]+")
+SQLITE_SPARSE_CACHE_LIMIT = 10_000
 
 
 def _now() -> str:
@@ -63,6 +64,12 @@ class EmbeddingRepository:
         self._connection = connection
         self._embedder = embedder or HashingEmbedder()
         self._lock = Lock()
+        # SQLite is the offline fallback: vectors are persisted as JSON, but
+        # hashing-v1 vectors contain only a small number of non-zero buckets.
+        # Retaining that sparse projection avoids repeated JSON decoding and
+        # 1,536-element dot products during local retrieval. The database
+        # remains authoritative for which revisions are current.
+        self._sqlite_sparse_cache: dict[tuple[str, str, int], tuple[tuple[int, float], ...]] = {}
 
     @property
     def _postgres(self) -> bool:
@@ -93,6 +100,52 @@ class EmbeddingRepository:
                          created_at = excluded.created_at""",
                     (session_id, segment_id, revision, json.dumps(vector), self._embedder.model, created_at),
                 )
+                self._remember_sqlite_vector(session_id, segment_id, revision, vector)
+
+    def invalidate(self, *, session_id: str | None = None) -> None:
+        """Discard derived local cache entries after transcript evidence changes."""
+        with self._lock:
+            if session_id is None:
+                self._sqlite_sparse_cache.clear()
+                return
+            stale_keys = [key for key in self._sqlite_sparse_cache if key[0] == session_id]
+            for key in stale_keys:
+                del self._sqlite_sparse_cache[key]
+
+    def _remember_sqlite_vector(self, session_id: str, segment_id: str, revision: int,
+                                vector: Sequence[float]) -> tuple[tuple[int, float], ...]:
+        """Cache a compact local projection without changing persisted vectors."""
+        key = (session_id, segment_id, revision)
+        sparse_vector = tuple((index, value) for index, value in enumerate(vector) if value)
+        if key not in self._sqlite_sparse_cache and len(self._sqlite_sparse_cache) >= SQLITE_SPARSE_CACHE_LIMIT:
+            self._sqlite_sparse_cache.clear()
+        self._sqlite_sparse_cache[key] = sparse_vector
+        return sparse_vector
+
+    def _sqlite_sparse_vector(self, row: sqlite3.Row) -> tuple[tuple[int, float], ...]:
+        key = (row["session_id"], row["segment_id"], row["segment_revision"])
+        cached = self._sqlite_sparse_cache.get(key)
+        if cached is not None:
+            return cached
+        return self._remember_sqlite_vector(*key, json.loads(row["embedding"]))
+
+    @staticmethod
+    def _sparse_dot(left: Sequence[tuple[int, float]], right: Sequence[tuple[int, float]]) -> float:
+        """Calculate a deterministic dot product for sorted sparse vectors."""
+        left_index = right_index = 0
+        score = 0.0
+        while left_index < len(left) and right_index < len(right):
+            left_bucket, left_value = left[left_index]
+            right_bucket, right_value = right[right_index]
+            if left_bucket == right_bucket:
+                score += left_value * right_value
+                left_index += 1
+                right_index += 1
+            elif left_bucket < right_bucket:
+                left_index += 1
+            else:
+                right_index += 1
+        return score
 
     def search(self, question: str, *, session_ids: Iterable[str] = (), top_k: int = 8) -> list[SemanticMatch]:
         """Return current transcript revisions ranked by cosine similarity."""
@@ -101,6 +154,7 @@ class EmbeddingRepository:
             return []
         allowed = list(dict.fromkeys(session_ids))
         limit = max(1, min(top_k, 20))
+        sparse_query = tuple((index, value) for index, value in enumerate(query_vector) if value)
         with self._lock:
             if self._postgres:
                 serialized = "[" + ",".join(f"{value:.8f}" for value in query_vector) + "]"
@@ -145,8 +199,11 @@ class EmbeddingRepository:
                     ){where}""",
                 allowed,
             ).fetchall()
-        scored = [
-            SemanticMatch(row["session_id"], row["segment_id"], row["segment_revision"], sum(a * b for a, b in zip(query_vector, json.loads(row["embedding"]))))
-            for row in rows
-        ]
-        return sorted(scored, key=lambda item: (-item.score, item.session_id, item.segment_id))[:limit]
+            scored = [
+                SemanticMatch(
+                    row["session_id"], row["segment_id"], row["segment_revision"],
+                    self._sparse_dot(sparse_query, self._sqlite_sparse_vector(row)),
+                )
+                for row in rows
+            ]
+            return sorted(scored, key=lambda item: (-item.score, item.session_id, item.segment_id))[:limit]
