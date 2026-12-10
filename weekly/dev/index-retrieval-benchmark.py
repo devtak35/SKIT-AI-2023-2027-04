@@ -7,8 +7,8 @@ requiring credentials or a running service.
 
 Run from the repository root:
 
-    python weekly/dev/week_17_index_retrieval_benchmark.py
-    python weekly/dev/week_17_index_retrieval_benchmark.py --segments 1000 --queries 25
+    python weekly/dev/index-retrieval-benchmark.py
+    python weekly/dev/index-retrieval-benchmark.py --segments 1000 --queries 25
 """
 
 from __future__ import annotations

@@ -3,7 +3,7 @@
 **Window:** 30 November–6 December 2026  
 **Scope:** local embedding-index performance validation
 
-The benchmark in `week_17_index_retrieval_benchmark.py` exercises the same
+The benchmark in `index-retrieval-benchmark.py` exercises the same
 `TranscriptRepository.accept()` and `EmbeddingRepository.search()` path used
 by the offline backend. It builds a deterministic transcript corpus, checks
 that semantic retrieval returns the expected cited segment, and reports:
@@ -15,8 +15,8 @@ Run it from the repository root after installing the backend development
 requirements:
 
 ```powershell
-python weekly/dev/week_17_index_retrieval_benchmark.py
-python weekly/dev/week_17_index_retrieval_benchmark.py --segments 1000 --queries 25
+python weekly/dev/index-retrieval-benchmark.py
+python weekly/dev/index-retrieval-benchmark.py --segments 1000 --queries 25
 ```
 
 Interpret results only as local SQLite / `hashing-v1` baseline measurements.
