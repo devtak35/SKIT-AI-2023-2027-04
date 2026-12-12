@@ -38,12 +38,7 @@ def remove_inline_segment_references(text: str, segment_ids: set[str]) -> str:
 
 
 class SummarizationPipeline:
-    """Run summary and extraction prompts through an injected JSON generator.
-
-    The generator receives the standard two-message prompt and returns either
-    a JSON string or an already-decoded mapping. This keeps provider setup out
-    of the NLP contract and allows deterministic fixture-backed use.
-    """
+    """Run summary and extraction prompts through an injected JSON generator."""
 
     def __init__(self, generate_json: JsonGenerator) -> None:
         self.generate_json = generate_json
