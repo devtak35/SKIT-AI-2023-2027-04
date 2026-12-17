@@ -35,7 +35,7 @@ def load_weekly_module(module_name: str, relative_path: str):
 
 
 def main() -> int:
-    harsh_doc = ROOT / "weekly/harsh/week_02_service-boundaries.md"
+    harsh_doc = ROOT / "weekly/harsh/service-boundaries.md"
     if not harsh_doc.is_file():
         raise FileNotFoundError(harsh_doc)
     boundary_text = harsh_doc.read_text(encoding="utf-8")

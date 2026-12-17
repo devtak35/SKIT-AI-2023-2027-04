@@ -60,7 +60,7 @@ MOCK_EVENT = {
 
 
 def check_harsh_review() -> None:
-    text = (ROOT / "weekly/harsh/week_06_asr-diarization-review.md").read_text(encoding="utf-8")
+    text = (ROOT / "weekly/harsh/asr-diarization-review.md").read_text(encoding="utf-8")
     required = (
         "## Contract review",
         "Speaker label is present",

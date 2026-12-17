@@ -24,7 +24,7 @@ def read(relative_path: str) -> str:
 
 
 def check_signoff_note() -> None:
-    text = read("weekly/harsh/week_10_sprint3-design-signoff.md")
+    text = read("weekly/harsh/design-signoff.md")
     required = (
         "## Approved Sprint 3 baseline",
         "## Decision record",
@@ -44,15 +44,15 @@ def check_signoff_note() -> None:
 
 
 def check_entry_contracts() -> None:
-    week9 = read("weekly/harsh/week_09_revised-architecture.md")
-    week8 = read("weekly/harsh/week_08_diarization-edge-case-model.md")
+    week9 = read("weekly/harsh/revised-architecture.md")
+    week8 = read("weekly/harsh/diarization-edge-case-model.md")
     schema = read("backend/app/schema.sql")
     checks = {
         "architecture cites immutable revisions": "(segment_id, revision)" in week9,
         "model defines review state": "needs_review" in week8,
         "database stores revision key": "PRIMARY KEY (segment_id, revision)" in schema,
         "database stores derived evidence": "derived_record_evidence" in schema,
-        "public API version is frozen": "/v1" in read("weekly/harsh/week_04_api-alignment.md"),
+        "public API version is frozen": "/v1" in read("weekly/harsh/api-alignment.md"),
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:

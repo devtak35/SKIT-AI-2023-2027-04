@@ -6,7 +6,7 @@
 
 | Owner / instruction file(s) | Artifact | Integration result |
 |---|---|---|
-| Harsh — root `AGENTS.md` | [`weekly/harsh/week_01_architecture-review.md`](../harsh/week_01_architecture-review.md) | Defines modular stages, provenance, storage roles, and cited RAG baseline |
+| Harsh — root `AGENTS.md` | [`weekly/harsh/architecture-review.md`](../harsh/architecture-review.md) | Defines modular stages, provenance, storage roles, and cited RAG baseline |
 | Dhruv — `ml/audio/AGENTS.md` | [`weekly/dhruv/week_01_system-audio-research.md`](../dhruv/week_01_system-audio-research.md) | Compares capture APIs and proposes timestamped, source-tagged audio chunks |
 | Garvit — `ml/nlp/AGENTS.md` | [`weekly/garvit/week_01_summarization-research.md`](../garvit/week_01_summarization-research.md) | Recommends evidence-grounded summaries and source segment IDs |
 | Dev — `backend/AGENTS.md` and `frontend/AGENTS.md` | [`weekly/dev/week_01_project-setup.md`](../dev/week_01_project-setup.md) | Both files assign the same setup task and same output folder; one shared artifact records it. Root `.gitignore` added. |

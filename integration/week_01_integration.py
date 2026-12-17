@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = {
-    "Harsh / architecture": Path("weekly/harsh/week_01_architecture-review.md"),
+    "Harsh / architecture": Path("weekly/harsh/architecture-review.md"),
     "Dhruv / audio capture": Path("weekly/dhruv/week_01_system-audio-research.md"),
     "Garvit / summarization": Path("weekly/garvit/week_01_summarization-research.md"),
     "Dev / backend + frontend setup": Path("weekly/dev/week_01_project-setup.md"),

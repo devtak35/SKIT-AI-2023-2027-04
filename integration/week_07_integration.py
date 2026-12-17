@@ -78,7 +78,7 @@ QUALITY_CASES = [
 
 
 def check_harsh_quality_gaps() -> None:
-    text = (ROOT / "weekly/harsh/week_07_transcript-quality-gaps.md").read_text(encoding="utf-8")
+    text = (ROOT / "weekly/harsh/transcript-quality-gaps.md").read_text(encoding="utf-8")
     required = (
         "## Evidence limitation",
         "ASR corrects earlier words",

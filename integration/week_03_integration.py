@@ -38,7 +38,7 @@ def load_module(module_name: str, relative_path: str):
 
 
 def check_harsh_docs() -> None:
-    path = ROOT / "weekly/harsh/week_03_architecture-docs-diagrams.md"
+    path = ROOT / "weekly/harsh/architecture-docs-diagrams.md"
     text = path.read_text(encoding="utf-8")
     required = (
         "## Component diagram",

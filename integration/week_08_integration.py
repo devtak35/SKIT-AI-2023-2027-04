@@ -35,7 +35,7 @@ def load_module(module_name: str, relative_path: str):
 
 
 def check_harsh_model() -> None:
-    text = (ROOT / "weekly/harsh/week_08_diarization-edge-case-model.md").read_text(encoding="utf-8")
+    text = (ROOT / "weekly/harsh/diarization-edge-case-model.md").read_text(encoding="utf-8")
     required = (
         "## Canonical transcript segment",
         "supersedes_revision",

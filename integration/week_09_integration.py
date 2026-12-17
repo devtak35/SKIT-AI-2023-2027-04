@@ -25,7 +25,7 @@ def read(relative_path: str) -> str:
 
 
 def check_architecture_note() -> None:
-    text = read("weekly/harsh/week_09_revised-architecture.md")
+    text = read("weekly/harsh/revised-architecture.md")
     required = (
         "## Revised evidence flow",
         "## Revision event flow",
@@ -44,7 +44,7 @@ def check_architecture_note() -> None:
 
 
 def check_week8_contract() -> None:
-    text = read("weekly/harsh/week_08_diarization-edge-case-model.md")
+    text = read("weekly/harsh/diarization-edge-case-model.md")
     for marker in ("supersedes_revision", "speaker_confidence", "needs_review", "overlaps_attribution_ids"):
         if marker not in text:
             raise AssertionError(f"Week 8 contract no longer exposes {marker}")

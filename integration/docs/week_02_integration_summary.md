@@ -6,7 +6,7 @@
 
 | Owner / instruction file(s) | Week 2 work | Status |
 |---|---|---|
-| Harsh — root `AGENTS.md` | [`weekly/harsh/week_02_service-boundaries.md`](../harsh/week_02_service-boundaries.md) | Service owners, event envelope, payload handoffs, retries, and logical deployment boundary documented |
+| Harsh — root `AGENTS.md` | [`weekly/harsh/service-boundaries.md`](../harsh/service-boundaries.md) | Service owners, event envelope, payload handoffs, retries, and logical deployment boundary documented |
 | Dhruv — `ml/audio/AGENTS.md` | [`weekly/dhruv/week_02_local_audio_capture.py`](../dhruv/week_02_local_audio_capture.py) and [`ml/audio/capture.py`](../../ml/audio/capture.py) | Local microphone capture writes a WAV and timestamped 16 kHz mono PCM chunks |
 | Garvit — `ml/nlp/AGENTS.md` | [`weekly/garvit/week_02_prompt-templates.py`](../garvit/week_02_prompt-templates.py) and [`ml/nlp/prompts.py`](../../ml/nlp/prompts.py) | Provider-neutral JSON-output prompts preserve evidence IDs and avoid guessing missing fields |
 | Dev — `backend/AGENTS.md` and `frontend/AGENTS.md` | [`weekly/dev/week_02_fastapi-skeleton.py`](../dev/week_02_fastapi-skeleton.py), [`backend/app/main.py`](../../backend/app/main.py) | Minimal FastAPI app and health endpoint; both Dev instruction files specify this same backend task |

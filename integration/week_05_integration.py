@@ -38,7 +38,7 @@ def load_module(module_name: str, relative_path: str):
 
 
 def check_harsh_signoff() -> None:
-    text = (ROOT / "weekly/harsh/week_05_architecture-signoff.md").read_text(encoding="utf-8")
+    text = (ROOT / "weekly/harsh/architecture-signoff.md").read_text(encoding="utf-8")
     required = (
         "## Approved baseline",
         "## Decisions frozen for Sprint 2",

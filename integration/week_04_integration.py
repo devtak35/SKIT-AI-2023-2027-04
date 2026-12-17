@@ -38,7 +38,7 @@ def load_module(module_name: str, relative_path: str):
 
 
 def check_harsh_api_contract() -> None:
-    path = ROOT / "weekly/harsh/week_04_api-alignment.md"
+    path = ROOT / "weekly/harsh/api-alignment.md"
     text = path.read_text(encoding="utf-8")
     required = (
         "schema_version",
