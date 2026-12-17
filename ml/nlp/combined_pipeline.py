@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from .confidence import assess_support
+from .confidence import DEFAULT_POLICY, ConfidencePolicy, assess_support
 from .week6_summarization_pipeline import SummarizationPipeline
 from .week12_entity_extraction import normalize_extraction
 
@@ -36,8 +36,17 @@ def _evidence_refs(ids: Sequence[str], segments: Sequence[Mapping[str, Any]]) ->
 class MeetingNlpPipeline:
     """Create safe display and graph payloads from final transcript evidence."""
 
-    def __init__(self, generate_json) -> None:
+    def __init__(
+        self,
+        generate_json,
+        *,
+        confidence_policy: ConfidencePolicy = DEFAULT_POLICY,
+    ) -> None:
+        if not isinstance(confidence_policy, ConfidencePolicy):
+            raise TypeError("confidence_policy must be a ConfidencePolicy")
+        confidence_policy.validate()
         self._pipeline = SummarizationPipeline(generate_json)
+        self._confidence_policy = confidence_policy
 
     def process(
         self,
@@ -58,7 +67,8 @@ class MeetingNlpPipeline:
         normalized = normalize_extraction(extraction, segments)
 
         summary_assessment = assess_support(
-            summary["text"], summary["covered_segment_ids"], segments
+            summary["text"], summary["covered_segment_ids"], segments,
+            policy=self._confidence_policy,
         ) if summary["text"].strip() else {
             "method": "lexical-evidence-support-v1", "score": 1.0,
             "status": "accepted", "model_confidence": None,
@@ -71,6 +81,7 @@ class MeetingNlpPipeline:
             item_assessments[item["id"]] = assess_support(
                 item["text"], item["evidence_segment_ids"], segments,
                 model_confidence=item["confidence"],
+                policy=self._confidence_policy,
             )
 
         def enrich(record: Mapping[str, Any]) -> dict[str, Any]:
@@ -87,6 +98,8 @@ class MeetingNlpPipeline:
         action_items = [enrich(item) for item in normalized["action_items"]]
         graph_entities = [item for item in entities if item["properties"]["support_assessment"]["status"] == "accepted"]
         graph_actions = [item for item in action_items if item["properties"]["support_assessment"]["status"] == "accepted"]
+        review_entities = [item for item in entities if item["properties"]["support_assessment"]["status"] == "review_required"]
+        review_actions = [item for item in action_items if item["properties"]["support_assessment"]["status"] == "review_required"]
 
         display_actions = [{
             "id": item["id"],
@@ -120,6 +133,15 @@ class MeetingNlpPipeline:
                 "entities": graph_entities,
                 "action_items": graph_actions,
                 "relationships": [],
+            },
+            # Review records retain the same evidence-rich shape as graph
+            # records, but are deliberately not sent to durable graph storage.
+            "review_batch": {
+                "session_id": session_id,
+                "producer": PRODUCER,
+                "producer_version": NLP_OUTPUT_VERSION,
+                "entities": review_entities,
+                "action_items": review_actions,
             },
             "display": {
                 "summary": summary["text"],
