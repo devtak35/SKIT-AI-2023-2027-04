@@ -11,8 +11,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from .confidence import DEFAULT_POLICY, ConfidencePolicy, assess_support
-from .week6_summarization_pipeline import SummarizationPipeline
-from .week12_entity_extraction import normalize_extraction
+from .summarization_pipeline import SummarizationPipeline
+from .entity_extraction import normalize_extraction
 
 
 NLP_OUTPUT_VERSION = "1.0"

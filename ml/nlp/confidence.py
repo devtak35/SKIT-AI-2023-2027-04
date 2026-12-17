@@ -20,6 +20,7 @@ STOP_WORDS = {
     "is", "it", "of", "on", "or", "that", "the", "this", "to", "was", "will",
     "with", "we", "i", "you", "they", "he", "she", "our", "their",
 }
+SUPPORT_STATUSES = frozenset({"accepted", "review_required", "rejected"})
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,24 @@ class ConfidencePolicy:
 
 
 DEFAULT_POLICY = ConfidencePolicy()
+
+
+def classify_support_score(score: float, policy: ConfidencePolicy = DEFAULT_POLICY) -> str:
+    """Classify a validated evidence-support score using an explicit policy.
+
+    Keeping this decision separate from score calculation lets every pipeline
+    consumer use the same accepted/review/rejected boundary.
+    """
+    if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
+        raise ValueError("score must be a finite number")
+    if not 0 <= score <= 1:
+        raise ValueError("score must be between 0 and 1")
+    policy.validate()
+    if score >= policy.accept_threshold:
+        return "accepted"
+    if score >= policy.review_threshold:
+        return "review_required"
+    return "rejected"
 
 
 def _content_tokens(text: str) -> set[str]:
@@ -96,12 +115,7 @@ def assess_support(
     citation_coverage = 1.0
     score = round(0.75 * lexical_coverage + 0.15 * citation_coverage + 0.10 * asr_quality, 4)
 
-    if score >= policy.accept_threshold:
-        status = "accepted"
-    elif score >= policy.review_threshold:
-        status = "review_required"
-    else:
-        status = "rejected"
+    status = classify_support_score(score, policy)
     reasons: list[str] = []
     if lexical_coverage < 0.6:
         reasons.append("generated wording has limited lexical support in its cited evidence")
